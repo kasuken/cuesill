@@ -27,6 +27,19 @@ watching. CueSill is being built as a small, native desktop reading window for
 presenters who already write in Markdown. It runs locally, opens quickly, and
 keeps the script readable beside the application you are presenting.
 
+## See CueSill
+
+The reading window keeps the script, playback controls, and speed slider together.
+
+![CueSill reading the sample Markdown script, with playback and speed controls](docs/images/reader.png)
+
+The Settings panel keeps appearance controls close at hand.
+
+![CueSill's Settings panel showing font and color options](docs/images/settings.png)
+
+Screenshots show the application interface in a browser preview; native window
+decorations vary by platform.
+
 ## What works today
 
 - **Open local scripts** in `.md`, `.markdown`, or `.txt` format with the native
