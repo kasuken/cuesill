@@ -4,6 +4,22 @@ All notable CueSill changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- **Continuous reading playback** — start, pause, resume, restart, jump through
+  the script, and seek with a progress slider.
+- **Reading speed and time estimate** — adjust scrolling from 0.25x to 4x and
+  see progress and estimated remaining time.
+- **Adaptive reading layout** — use auto-fit or fixed base typography, toggle
+  the reading guide, and preserve the current reading location through reflow.
+
+### Changed
+
+- **Responsive reading controls** — fit typography and playback controls to
+  the desktop window while keeping the speed slider beside the reading area.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added
@@ -22,4 +38,5 @@ All notable CueSill changes are documented here. This project follows
 - **CueSill visual identity** — apply the Midnight, Indigo, Mint, and Cloud
   palette and the supplied logo to the application window and native icons.
 
+[0.3.0]: https://github.com/kasuken/cuesill/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kasuken/cuesill/releases/tag/v0.2.0

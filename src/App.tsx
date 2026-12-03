@@ -2,7 +2,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { useCallback, useEffect, useState } from "react";
 import { FileText, FolderOpen, LockKeyhole, RotateCw } from "lucide-react";
-import { MarkdownDocument } from "./components/teleprompter/MarkdownDocument";
+import { Teleprompter } from "./components/teleprompter/Teleprompter";
 import {
   DocumentLoadError,
   openDocument,
@@ -172,9 +172,7 @@ function App() {
             </p>
           )}
           {document ? (
-            <article className="markdown-document min-h-0 flex-1 overflow-y-auto px-7 py-9 sm:px-12 sm:py-12">
-              <MarkdownDocument markdown={document.content} />
-            </article>
+            <Teleprompter document={document} />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
               <div className="bg-raised text-accent mb-6 grid size-14 place-items-center rounded-2xl border border-white/10">

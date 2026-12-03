@@ -14,10 +14,11 @@ A lightweight, Markdown-first desktop teleprompter for talks, training, and live
 
 ---
 
-> **Early preview:** CueSill is under active development. The current build
-> opens and safely renders local scripts. Playback, presentation controls,
-> settings, and preference persistence are still being built; do not rely on it
-> for a production presentation yet.
+> **Early preview:** CueSill now includes local script reading, adjustable
+> continuous playback, adaptive typography, and progress controls. Keyboard and
+> global shortcuts, focus mode, settings persistence, and broad platform
+> validation are still in progress; do not rely on it for a production
+> presentation yet.
 
 ## Why CueSill?
 
@@ -32,6 +33,12 @@ keeps the script readable beside the application you are presenting.
   file picker, or drop one script onto the window.
 - **Read formatted Markdown** with headings, paragraphs, emphasis, lists, task
   lists, quotes, code, tables, and horizontal rules.
+- **Control continuous scrolling** with play, pause, restart, viewport-sized
+  jumps, a 0.25x–4x speed slider, and a seekable progress bar with a remaining
+  time estimate.
+- **Tune the reading area** with auto-fit or fixed base typography and an
+  optional stationary reading guide. Resizing preserves the current reading
+  location where possible.
 - **Reload or revisit a script** during the current session.
 - **Keep content on-device.** Files are read without modifying them; raw HTML
   does not execute, links remain readable text, and remote images are not
@@ -39,9 +46,8 @@ keeps the script readable beside the application you are presenting.
 - **Use it offline.** The app has no service, account, analytics, or external
   content dependency.
 
-The current reading window is a foundation, not a finished teleprompter. See
-the [six-epic implementation plan](docs/IMPLEMENTATION-PLAN.md) for what is
-next.
+The MVP is still being completed. See the
+[six-epic implementation plan](docs/IMPLEMENTATION-PLAN.md) for remaining work.
 
 ## Get CueSill
 
@@ -79,6 +85,15 @@ npm run tauri -- build
 Tauri writes native bundles beneath `src-tauri/target/release/bundle/`. Build
 packages on their target operating system; Windows signing and macOS
 notarization are not configured.
+
+## Use the reading window
+
+Open or drop a Markdown or text script, then press **Start scrolling**. Adjust
+the speed from the vertical slider, pause when needed, or jump through the
+script with the transport buttons. The progress slider seeks to any point, and
+the remaining-time estimate follows the current speed. Use the reading
+toolbar to switch auto-fit typography, change its base size, or hide the
+reading guide.
 
 ## Development checks
 
