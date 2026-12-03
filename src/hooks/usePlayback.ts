@@ -124,6 +124,8 @@ export function usePlayback() {
 
     let frameId = 0;
     let previousTimestamp: number | null = null;
+    let scrollPosition: number | null = null;
+    let lastWrittenScrollTop: number | null = null;
 
     const stopWhenHidden = () => {
       if (document.visibilityState === "hidden") {
@@ -146,12 +148,19 @@ export function usePlayback() {
         return;
       }
 
+      if (scrollPosition === null || viewport.scrollTop !== lastWrittenScrollTop) {
+        scrollPosition = viewport.scrollTop;
+      }
+
       if (previousTimestamp !== null) {
-        viewport.scrollTop = Math.min(
+        // Keep fractional movement even when the browser rounds scrollTop to physical pixels.
+        scrollPosition = Math.min(
           maxScroll,
-          viewport.scrollTop +
+          scrollPosition +
             calculateScrollDelta(timestamp - previousTimestamp, speedRef.current),
         );
+        viewport.scrollTop = scrollPosition;
+        lastWrittenScrollTop = viewport.scrollTop;
         updateProgress();
 
         if (viewport.scrollTop >= maxScroll) {
@@ -161,6 +170,7 @@ export function usePlayback() {
         }
       }
 
+      lastWrittenScrollTop = viewport.scrollTop;
       previousTimestamp = timestamp;
       frameId = requestAnimationFrame(tick);
     };

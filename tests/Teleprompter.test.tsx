@@ -125,7 +125,7 @@ describe("Teleprompter", () => {
     expect(screen.getByRole("slider", { name: "Script progress" })).toHaveValue("50");
   });
 
-  it("advances at elapsed-time velocity and stops at the document end", async () => {
+  it.each([1, 0.25])("stops at the document end at %sx", async (speed) => {
     const callbacks: FrameRequestCallback[] = [];
     vi.stubGlobal(
       "requestAnimationFrame",
@@ -144,14 +144,109 @@ describe("Teleprompter", () => {
     });
     viewport.scrollTop = 399;
 
+    fireEvent.change(screen.getByRole("slider", { name: "Playback speed" }), {
+      target: { value: String(speed) },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Start scrolling" }));
     await act(async () => {
       callbacks.shift()?.(0);
       callbacks.shift()?.(100);
+      callbacks.shift()?.(200);
     });
 
     expect(viewport.scrollTop).toBe(400);
     expect(screen.getByRole("button", { name: "Start scrolling" })).toBeVisible();
+  });
+
+  it.each([
+    [0.25, 60, 8.75],
+    [0.5, 60, 17.5],
+    [0.75, 120, 26.25],
+    [1, 120, 35],
+  ])("accumulates fractional scroll at %sx and %s fps", async (speed, fps, expected) => {
+    const callbacks: FrameRequestCallback[] = [];
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn((callback: FrameRequestCallback) => {
+        callbacks.push(callback);
+        return callbacks.length;
+      }),
+    );
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    renderTeleprompter();
+    const viewport = screen.getByRole("region", { name: "Script reading area" });
+    let scrollTop = 0;
+    Object.defineProperties(viewport, {
+      clientHeight: { configurable: true, value: 100 },
+      scrollHeight: { configurable: true, value: 500 },
+      scrollTop: {
+        configurable: true,
+        get: () => scrollTop,
+        set: (value: number) => {
+          scrollTop = Math.round(value);
+        },
+      },
+    });
+
+    fireEvent.change(screen.getByRole("slider", { name: "Playback speed" }), {
+      target: { value: String(speed) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Start scrolling" }));
+    await act(async () => {
+      for (let frame = 0; frame <= fps; frame += 1) {
+        callbacks.shift()?.((frame * 1000) / fps);
+      }
+    });
+
+    expect(Math.abs(viewport.scrollTop - expected)).toBeLessThanOrEqual(0.5);
+    expect(screen.getByRole("button", { name: "Pause scrolling" })).toBeVisible();
+  });
+
+  it("continues from a manual seek during low-speed playback", async () => {
+    const callbacks: FrameRequestCallback[] = [];
+    vi.stubGlobal(
+      "requestAnimationFrame",
+      vi.fn((callback: FrameRequestCallback) => {
+        callbacks.push(callback);
+        return callbacks.length;
+      }),
+    );
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    renderTeleprompter();
+    const viewport = screen.getByRole("region", { name: "Script reading area" });
+    let scrollTop = 0;
+    Object.defineProperties(viewport, {
+      clientHeight: { configurable: true, value: 100 },
+      scrollHeight: { configurable: true, value: 500 },
+      scrollTop: {
+        configurable: true,
+        get: () => scrollTop,
+        set: (value: number) => {
+          scrollTop = Math.round(value);
+        },
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Start scrolling" }));
+    await act(async () => {
+      callbacks.shift()?.(0);
+      callbacks.shift()?.(50);
+    });
+
+    fireEvent.change(screen.getByRole("slider", { name: "Playback speed" }), {
+      target: { value: "0.25" },
+    });
+    fireEvent.change(screen.getByRole("slider", { name: "Script progress" }), {
+      target: { value: "50" },
+    });
+    await act(async () => {
+      for (let frame = 2; frame <= 21; frame += 1) {
+        callbacks.shift()?.(frame * 50);
+      }
+    });
+
+    expect(viewport.scrollTop).toBe(209);
   });
 
   it("supports local shortcuts without stealing keys from reading controls", () => {

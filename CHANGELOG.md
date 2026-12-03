@@ -4,6 +4,15 @@ All notable CueSill changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.2] - 2026-12-03
+
+### Fixed
+
+- **Slow scrolling** — playback now advances reliably below 1x and on
+  high-refresh-rate displays instead of losing fractional movement.
+
+---
+
 ## [0.5.1] - 2026-12-03
 
 ### Fixed
@@ -89,6 +98,7 @@ All notable CueSill changes are documented here. This project follows
 - **CueSill visual identity** — apply the Midnight, Indigo, Mint, and Cloud
   palette and the supplied logo to the application window and native icons.
 
+[0.5.2]: https://github.com/kasuken/cuesill/releases/tag/v0.5.2
 [0.5.1]: https://github.com/kasuken/cuesill/releases/tag/v0.5.1
 [0.5.0]: https://github.com/kasuken/cuesill/releases/tag/v0.5.0
 [0.4.0]: https://github.com/kasuken/cuesill/releases/tag/v0.4.0
