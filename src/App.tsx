@@ -420,7 +420,7 @@ function App() {
   return (
     <div
       data-theme={settings.appearance.theme}
-      className={`app-shell bg-canvas text-text flex min-h-screen flex-col ${focusMode ? "app-shell--focus" : ""}`}
+      className={`app-shell bg-canvas text-text flex h-screen flex-col ${focusMode ? "app-shell--focus" : ""}`}
     >
       <header
         className={`app-header flex h-[72px] shrink-0 items-center justify-between border-b border-white/8 px-6 ${focusMode ? "app-header--focus" : ""}`}
