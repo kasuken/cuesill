@@ -1,14 +1,12 @@
 import { register, unregister } from "@tauri-apps/plugin-global-shortcut";
+import {
+  DEFAULT_GLOBAL_SHORTCUTS,
+  type GlobalShortcutAction,
+  type GlobalShortcutMap,
+} from "../types/settings";
 
-export const DEFAULT_GLOBAL_SHORTCUTS = {
-  "toggle-playback": "CommandOrControl+Shift+Space",
-  "increase-speed": "CommandOrControl+Shift+ArrowUp",
-  "decrease-speed": "CommandOrControl+Shift+ArrowDown",
-  "toggle-window": "CommandOrControl+Shift+H",
-} as const;
-
-export type GlobalShortcutAction = keyof typeof DEFAULT_GLOBAL_SHORTCUTS;
-export type GlobalShortcutMap = Record<GlobalShortcutAction, string>;
+export { DEFAULT_GLOBAL_SHORTCUTS };
+export type { GlobalShortcutAction, GlobalShortcutMap };
 export type GlobalShortcutFailure = {
   action: GlobalShortcutAction;
   shortcut: string;

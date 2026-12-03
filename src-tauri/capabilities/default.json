@@ -10,9 +10,12 @@
     "core:window:allow-set-always-on-top",
     "core:window:allow-set-focus",
     "core:window:allow-show",
+    "core:window:allow-set-position",
     "dialog:allow-open",
     "fs:allow-read-text-file",
     "global-shortcut:allow-register",
-    "global-shortcut:allow-unregister"
+    "global-shortcut:allow-unregister",
+    "store:default",
+    "window-state:default"
   ]
 }

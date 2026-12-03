@@ -5,12 +5,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
+  type CSSProperties,
 } from "react";
 import type { ScriptDocument } from "../../services/documentService";
 import {
   calculateEffectiveFontSize,
-  DEFAULT_FONT_SIZE,
   DEFAULT_PLAYBACK_SPEED,
   formatRemainingTime,
   MAX_FONT_SIZE,
@@ -24,23 +23,17 @@ import {
   restoreReadingPosition,
   type ReadingPosition,
 } from "../../utils/readingPosition";
-import { isEditableTarget, toGlobalShortcut } from "../../utils/keyboard";
+import { isEditableTarget } from "../../utils/keyboard";
 import { usePlayback } from "../../hooks/usePlayback";
 import { MarkdownDocument } from "./MarkdownDocument";
-import type {
-  GlobalShortcutAction,
-  GlobalShortcutMap,
-} from "../../services/globalShortcutService";
+import { useSettingsStore } from "../../stores/settingsStore";
+import type { AppearanceSettings } from "../../types/settings";
 
 type TeleprompterProps = {
   document: ScriptDocument;
   focusMode: boolean;
   onToggleFocusMode: () => void;
-  globalShortcuts: GlobalShortcutMap;
-  onReassignGlobalShortcut: (
-    action: GlobalShortcutAction,
-    shortcut: string,
-  ) => Promise<boolean>;
+  onRegisterPositionCapture: (capture: () => void) => void;
 };
 
 type ViewportSize = {
@@ -52,8 +45,7 @@ export function Teleprompter({
   document,
   focusMode,
   onToggleFocusMode,
-  globalShortcuts,
-  onReassignGlobalShortcut,
+  onRegisterPositionCapture,
 }: TeleprompterProps) {
   const {
     viewportRef,
@@ -74,14 +66,18 @@ export function Teleprompter({
   const lastAnchorCaptureRef = useRef(0);
   const [viewportSize, setViewportSize] = useState<ViewportSize>({ width: 0, height: 0 });
   const viewportSizeRef = useRef(viewportSize);
-  const [baseFontSize, setBaseFontSize] = useState(DEFAULT_FONT_SIZE);
-  const [autoFit, setAutoFit] = useState(true);
-  const [showReadingGuide, setShowReadingGuide] = useState(true);
   const [focusControlsVisible, setFocusControlsVisible] = useState(true);
-  const [shortcutMessage, setShortcutMessage] = useState<string | null>(null);
+  const appearance = useSettingsStore((state) => state.settings.appearance);
+  const updateSettings = useSettingsStore((state) => state.updateSettings);
+  const {
+    autoFit,
+    baseFontSize,
+    horizontalPadding,
+    readingGuide: showReadingGuide,
+  } = appearance;
 
   const effectiveFontSize = calculateEffectiveFontSize(
-    Math.max(0, viewportSize.width - 48),
+    Math.max(0, viewportSize.width - horizontalPadding * 2),
     baseFontSize,
     autoFit,
   );
@@ -93,33 +89,21 @@ export function Teleprompter({
     }
   }, [viewportRef]);
 
-  const changeTypography = useCallback(
-    (change: () => void) => {
+  useEffect(() => {
+    onRegisterPositionCapture(capturePendingPosition);
+    return () => onRegisterPositionCapture(() => undefined);
+  }, [capturePendingPosition, onRegisterPositionCapture]);
+
+  const changeAppearance = useCallback(
+    (update: Partial<AppearanceSettings>) => {
       capturePendingPosition();
-      change();
+      updateSettings((current) => ({
+        ...current,
+        appearance: { ...current.appearance, ...update },
+      }));
     },
-    [capturePendingPosition],
+    [capturePendingPosition, updateSettings],
   );
-
-  const captureGlobalShortcut = async (
-    action: GlobalShortcutAction,
-    event: ReactKeyboardEvent<HTMLInputElement>,
-  ) => {
-    event.preventDefault();
-    event.stopPropagation();
-    const shortcut = toGlobalShortcut(event.nativeEvent);
-    if (!shortcut) {
-      setShortcutMessage("Use Ctrl/Cmd or Alt with a letter, number, arrow, or Space.");
-      return;
-    }
-
-    const reassigned = await onReassignGlobalShortcut(action, shortcut);
-    setShortcutMessage(
-      reassigned
-        ? `Shortcut set to ${shortcut}.`
-        : `${shortcut} is unavailable. Try another combination; local controls still work.`,
-    );
-  };
 
   const handleScroll = useCallback(() => {
     const now = performance.now();
@@ -143,12 +127,16 @@ export function Teleprompter({
       const commandKey = event.ctrlKey || event.metaKey;
       if (commandKey && (event.key === "+" || (event.code === "Equal" && event.shiftKey))) {
         event.preventDefault();
-        changeTypography(() => setBaseFontSize((size) => Math.min(MAX_FONT_SIZE, size + 2)));
+        changeAppearance({
+          baseFontSize: Math.min(MAX_FONT_SIZE, baseFontSize + 2),
+        });
         return;
       }
       if (commandKey && (event.key === "-" || event.key === "_")) {
         event.preventDefault();
-        changeTypography(() => setBaseFontSize((size) => Math.max(MIN_FONT_SIZE, size - 2)));
+        changeAppearance({
+          baseFontSize: Math.max(MIN_FONT_SIZE, baseFontSize - 2),
+        });
         return;
       }
       if (commandKey || event.altKey) {
@@ -194,7 +182,7 @@ export function Teleprompter({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [changeTypography, jumpByViewport, restart, setIsPlaying, setSpeed, speed]);
+  }, [baseFontSize, changeAppearance, jumpByViewport, restart, setIsPlaying, setSpeed, speed]);
 
   useEffect(() => {
     const handleWindowResize = () => {
@@ -233,8 +221,7 @@ export function Teleprompter({
     updateProgress(true);
     lastPositionRef.current = captureReadingPosition(scrollViewport, content);
   }, [
-    autoFit,
-    baseFontSize,
+    appearance,
     effectiveFontSize,
     updateProgress,
     viewportRef,
@@ -285,7 +272,7 @@ export function Teleprompter({
 
   return (
     <div
-      className={`teleprompter${focusMode ? "teleprompter--focus" : ""}`}
+      className={focusMode ? "teleprompter teleprompter--focus" : "teleprompter"}
       onPointerEnter={() => focusMode && setFocusControlsVisible(true)}
       onPointerLeave={() => focusMode && setFocusControlsVisible(false)}
     >
@@ -295,7 +282,7 @@ export function Teleprompter({
           type="button"
           aria-pressed={autoFit}
           aria-label="Toggle auto-fit typography"
-          onClick={() => changeTypography(() => setAutoFit((enabled) => !enabled))}
+          onClick={() => changeAppearance({ autoFit: !autoFit })}
         >
           <Type aria-hidden="true" size={15} />
           <span>{autoFit ? "Auto-fit on" : "Auto-fit off"}</span>
@@ -310,7 +297,7 @@ export function Teleprompter({
             value={baseFontSize}
             aria-label="Base font size"
             onChange={(event) =>
-              changeTypography(() => setBaseFontSize(Number(event.currentTarget.value)))
+              changeAppearance({ baseFontSize: Number(event.currentTarget.value) })
             }
           />
           <output>{baseFontSize}px</output>
@@ -320,7 +307,7 @@ export function Teleprompter({
           type="button"
           aria-pressed={showReadingGuide}
           aria-label="Toggle reading guide"
-          onClick={() => setShowReadingGuide((visible) => !visible)}
+          onClick={() => changeAppearance({ readingGuide: !showReadingGuide })}
         >
           <Eye aria-hidden="true" size={15} />
           <span>Reading guide</span>
@@ -339,35 +326,6 @@ export function Teleprompter({
           )}
           <span>{focusMode ? "Exit focus" : "Focus mode"}</span>
         </button>
-        <details className="shortcut-settings">
-          <summary>Global shortcuts</summary>
-          <div className="shortcut-settings-panel">
-            {(
-              [
-                ["toggle-playback", "Play or pause"],
-                ["increase-speed", "Increase speed"],
-                ["decrease-speed", "Decrease speed"],
-                ["toggle-window", "Show or hide CueSill"],
-              ] as const
-            ).map(([action, label]) => (
-              <label key={action}>
-                <span>{label}</span>
-                <input
-                  type="text"
-                  readOnly
-                  value={globalShortcuts[action]}
-                  aria-label={`${label} global shortcut`}
-                  title="Focus and press a shortcut"
-                  onKeyDown={(event) => void captureGlobalShortcut(action, event)}
-                />
-              </label>
-            ))}
-            <p role="status">
-              {shortcutMessage ??
-                "Focus a shortcut and press a key with Ctrl/Cmd or Alt to change it."}
-            </p>
-          </div>
-        </details>
       </div>
 
       <div className="reading-stage">
@@ -378,21 +336,46 @@ export function Teleprompter({
           aria-label="Script reading area"
           role="region"
           tabIndex={0}
+          style={{ backgroundColor: appearance.backgroundColor }}
         >
           <article
             className="markdown-document"
             ref={contentRef}
-            style={{
-              fontSize: `${effectiveFontSize}px`,
-              lineHeight: 1.6,
-              paddingTop: `${viewportSize.height / 3}px`,
-              paddingBottom: `${(viewportSize.height * 2) / 3}px`,
-            }}
+            style={
+              {
+                fontSize: `${effectiveFontSize}px`,
+                fontFamily:
+                  appearance.fontFamily === "serif"
+                    ? "ui-serif, Georgia, Cambria, 'Times New Roman', serif"
+                    : appearance.fontFamily === "mono"
+                      ? "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+                      : "var(--font-sans)",
+                fontWeight: appearance.fontWeight,
+                letterSpacing: `${appearance.letterSpacing}em`,
+                lineHeight: appearance.lineHeight,
+                paddingInline: `${horizontalPadding}px`,
+                paddingTop: `${viewportSize.height / 3}px`,
+                paddingBottom: `${(viewportSize.height * 2) / 3}px`,
+                "--reader-text-color": appearance.textColor,
+                "--reader-heading-color": appearance.headingColor,
+                "--reader-accent-color": appearance.accentColor,
+                "--reader-text-alignment": appearance.textAlignment,
+                "--reader-font-weight": String(appearance.fontWeight),
+                "--reader-line-height": String(appearance.lineHeight),
+                "--reader-letter-spacing": `${appearance.letterSpacing}em`,
+              } as CSSProperties & Record<`--reader-${string}`, string>
+            }
           >
             <MarkdownDocument markdown={document.content} />
           </article>
         </div>
-        {showReadingGuide && <div className="reading-guide" aria-hidden="true" />}
+        {showReadingGuide && (
+          <div
+            className="reading-guide"
+            aria-hidden="true"
+            style={{ "--reader-accent-color": appearance.accentColor } as CSSProperties}
+          />
+        )}
 
         <aside className="speed-rail" aria-label="Playback speed controls">
           <output className="speed-value" aria-label="Current playback speed">

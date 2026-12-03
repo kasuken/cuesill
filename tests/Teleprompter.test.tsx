@@ -2,11 +2,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Teleprompter } from "../src/components/teleprompter/Teleprompter";
 import type { ScriptDocument } from "../src/services/documentService";
-import {
-  DEFAULT_GLOBAL_SHORTCUTS,
-  type GlobalShortcutAction,
-} from "../src/services/globalShortcutService";
 import { usePresentationStore } from "../src/stores/presentationStore";
+import { useSettingsStore } from "../src/stores/settingsStore";
+import { DEFAULT_SETTINGS } from "../src/types/settings";
 
 const script: ScriptDocument = {
   name: "workshop.md",
@@ -14,21 +12,13 @@ const script: ScriptDocument = {
   content: "# Workshop\n\nWelcome to the session.",
 };
 
-function renderTeleprompter(
-  focusMode = false,
-  onToggleFocusMode = vi.fn(),
-  onReassignGlobalShortcut: (
-    action: GlobalShortcutAction,
-    shortcut: string,
-  ) => Promise<boolean> = vi.fn(async () => true),
-) {
+function renderTeleprompter(focusMode = false, onToggleFocusMode = vi.fn()) {
   return render(
     <Teleprompter
       document={script}
       focusMode={focusMode}
       onToggleFocusMode={onToggleFocusMode}
-      globalShortcuts={{ ...DEFAULT_GLOBAL_SHORTCUTS }}
-      onReassignGlobalShortcut={onReassignGlobalShortcut}
+      onRegisterPositionCapture={vi.fn()}
     />,
   );
 }
@@ -36,7 +26,7 @@ function renderTeleprompter(
 describe("Teleprompter", () => {
   beforeEach(() => {
     usePresentationStore.getState().setIsPlaying(false);
-    usePresentationStore.getState().setSpeed(1);
+    useSettingsStore.getState().replaceSettings(DEFAULT_SETTINGS);
   });
 
   afterEach(() => {
@@ -65,6 +55,33 @@ describe("Teleprompter", () => {
     expect(screen.getByRole("status", { name: "Current playback speed" })).toHaveTextContent(
       "2.50x",
     );
+  });
+
+  it("applies stored reader typography and colors immediately", () => {
+    renderTeleprompter();
+    act(() => {
+      useSettingsStore.getState().updateSettings((current) => ({
+        ...current,
+        appearance: {
+          ...current.appearance,
+          fontWeight: 700,
+          lineHeight: 1.8,
+          textColor: "#112233",
+          backgroundColor: "#223344",
+          textAlignment: "center",
+        },
+      }));
+    });
+
+    const article = document.querySelector<HTMLElement>(".markdown-document");
+    expect(article?.style.fontWeight).toBe("700");
+    expect(article?.style.lineHeight).toBe("1.8");
+    expect(article?.style.getPropertyValue("--reader-text-color")).toBe("#112233");
+    expect(article?.style.getPropertyValue("--reader-font-weight")).toBe("700");
+    expect(article?.style.getPropertyValue("--reader-text-alignment")).toBe("center");
+    expect(screen.getByRole("region", { name: "Script reading area" })).toHaveStyle({
+      backgroundColor: "#223344",
+    });
   });
 
   it("supports manual jumps, progress seeking, and restart", () => {
@@ -156,28 +173,11 @@ describe("Teleprompter", () => {
     expect(screen.getByRole("slider", { name: "Base font size" })).toHaveValue("34");
   });
 
-  it("allows reassignment of global shortcuts from the shortcut controls", async () => {
-    const onReassignGlobalShortcut = vi.fn(async () => true);
-    renderTeleprompter(false, vi.fn(), onReassignGlobalShortcut);
-
-    fireEvent.click(screen.getByText("Global shortcuts"));
-    fireEvent.keyDown(screen.getByRole("textbox", { name: "Play or pause global shortcut" }), {
-      key: "P",
-      ctrlKey: true,
-      shiftKey: true,
-    });
-
-    expect(onReassignGlobalShortcut).toHaveBeenCalledWith(
-      "toggle-playback",
-      "CommandOrControl+Shift+P",
-    );
-    expect(await screen.findByText("Shortcut set to CommandOrControl+Shift+P.")).toBeVisible();
-  });
-
   it("provides an exit action while focus mode controls are revealed", () => {
     const onToggleFocusMode = vi.fn();
     renderTeleprompter(true, onToggleFocusMode);
 
+    expect(document.querySelector(".teleprompter")).toHaveClass("teleprompter--focus");
     fireEvent.click(screen.getAllByRole("button", { name: "Exit focus mode" })[1]);
     expect(onToggleFocusMode).toHaveBeenCalledOnce();
   });

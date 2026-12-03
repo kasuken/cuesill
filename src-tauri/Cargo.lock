@@ -478,7 +478,7 @@ dependencies = [
 
 [[package]]
 name = "cuesill"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "tauri",
  "tauri-build",

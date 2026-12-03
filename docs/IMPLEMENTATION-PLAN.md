@@ -6,6 +6,8 @@ promoted by a product decision.
 
 ## Epic 1 — Desktop foundation and secure shell
 
+**Status:** Complete.
+
 **Outcome:** a reproducible Tauri v2, React, TypeScript, and Vite application
 with a restrained, accessible initial window.
 
@@ -21,6 +23,8 @@ pass; Windows desktop build succeeds.
 
 ## Epic 2 — Local documents and safe Markdown
 
+**Status:** Complete.
+
 **Outcome:** presenters can open, drop, reload, and revisit supported local
 documents, with clear handling for invalid, empty, or inaccessible files.
 
@@ -34,6 +38,8 @@ documents, with clear handling for invalid, empty, or inaccessible files.
 failure cases, empty input, unsafe HTML, and remote images.
 
 ## Epic 3 — Reading layout and playback engine
+
+**Status:** Complete.
 
 **Outcome:** an adaptive reading area with smooth, predictable scrolling and
 position continuity.
@@ -52,6 +58,8 @@ reading and playback behavior.
 
 ## Epic 4 — Controls, shortcuts, and focus mode
 
+**Status:** Complete.
+
 **Outcome:** all core presentation controls remain usable during a talk.
 
 - Add the right-side speed slider (0.25x–4x), immediate changes, multiplier,
@@ -68,6 +76,8 @@ shortcut registration failures, progress seeking, and focus-mode accessibility.
 
 ## Epic 5 — Settings and local persistence
 
+**Status:** Complete.
+
 **Outcome:** preferences are immediately applied, validated, and safely restored
 after restart.
 
@@ -82,6 +92,8 @@ after restart.
 persistence; manually verify restart and display-change recovery.
 
 ## Epic 6 — Cross-platform hardening and release
+
+**Status:** Pending.
 
 **Outcome:** tested, documented MVP packages with honest platform limitations.
 

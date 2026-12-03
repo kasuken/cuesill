@@ -4,8 +4,9 @@
 
 CueSill is an offline-first, single-window desktop teleprompter for people who
 present from Markdown. The PRD (`docs/PRD.md`) is the source of truth. This
-architecture describes the intended MVP and the initial foundation; it does not
-claim that the P0 requirements are already implemented.
+document describes the current and intended MVP architecture; it does not claim
+that every P0 requirement or platform validation is complete. Current progress
+is tracked in `docs/IMPLEMENTATION-PLAN.md`.
 
 The MVP must not add a backend, database, account system, cloud service,
 telemetry, external API, or AI feature. Imported documents are read-only and
@@ -86,9 +87,20 @@ module only when an MVP feature needs it.
   and relative offset. Progress percentage is for display and seeking, not the
   sole source of position restoration.
 - **Preferences:** Zustand holds current UI state; the Tauri Store plugin
-  persists versioned, validated local preferences. Start every launch paused.
-  The Window State plugin owns native geometry persistence; do not duplicate
-  window geometry in frontend preferences.
+  persists versioned, validated local preferences in `settings.json`. Version
+  1 stores appearance, playback speed, shortcuts, focus/window preferences,
+  and up to ten recent paths—not document contents. Missing, unsupported, or
+  malformed values fall back to safe defaults. Start every launch paused.
+- **Window geometry:** the Window State plugin owns native size, position, and
+  maximized-state persistence; do not duplicate geometry in frontend
+  preferences. Restore these fields explicitly after the webview is ready so
+  CueSill can check connected monitors and correct stale coordinates. If the
+  saved position has no reachable area, move it onto the primary monitor. Do
+  not persist visibility, so the app cannot reopen hidden.
+- **Appearance:** the compact Settings panel applies theme, system font,
+  typography, alignment, colors, padding, auto-fit, and reading-guide
+  preferences immediately. Reader colors remain independently configurable
+  from the application chrome theme.
 - **Native events:** the Global Shortcut plugin handles configured system-wide
   shortcuts. Local keyboard handling must ignore editable controls and native
   dialogs. Always-on-top and other window operations use Tauri's window APIs.
@@ -118,9 +130,10 @@ left-aligned desktop workspace over a dashboard or marketing page.
 | Palette / token | Value     | Use                            |
 | --------------- | --------- | ------------------------------ |
 | Midnight        | `#0F172A` | Window and reading background  |
-| Indigo          | `#6366F1` | Reading headings and focus     |
+| Indigo          | `#6366F1` | Application accents and focus  |
 | Mint            | `#2DD4BF` | Primary action and reading cue |
 | Cloud           | `#F8FAFC` | Primary text                   |
+| Reader heading  | `#A5B4FC` | Default reading headings       |
 | `surface`       | `#18243B` | Main working surface           |
 | `raised`        | `#24314B` | Interactive / elevated surface |
 | `muted`         | `#A8B5C8` | Secondary text                 |

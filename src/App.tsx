@@ -1,8 +1,11 @@
 import { isTauri } from "@tauri-apps/api/core";
+import { PhysicalPosition } from "@tauri-apps/api/dpi";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { availableMonitors, getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window";
+import { restoreStateCurrent } from "@tauri-apps/plugin-window-state";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, FolderOpen, LockKeyhole, Pin, PinOff, RotateCw } from "lucide-react";
+import { SettingsPanel } from "./components/settings/SettingsPanel";
 import { Teleprompter } from "./components/teleprompter/Teleprompter";
 import {
   DocumentLoadError,
@@ -10,15 +13,14 @@ import {
   openDocumentFromPath,
   openDroppedDocuments,
 } from "./services/documentService";
-import {
-  createGlobalShortcutManager,
-  DEFAULT_GLOBAL_SHORTCUTS,
-  type GlobalShortcutAction,
-  type GlobalShortcutMap,
-} from "./services/globalShortcutService";
+import { createGlobalShortcutManager } from "./services/globalShortcutService";
+import { loadSettings, saveSettings } from "./services/settingsService";
 import { useDocumentStore } from "./stores/documentStore";
 import { usePresentationStore } from "./stores/presentationStore";
+import { useSettingsStore } from "./stores/settingsStore";
+import { DEFAULT_SETTINGS, type GlobalShortcutAction } from "./types/settings";
 import { isEditableTarget } from "./utils/keyboard";
+import { recoverWindowPosition } from "./utils/windowPlacement";
 
 function getErrorMessage(error: unknown) {
   if (error instanceof DocumentLoadError) {
@@ -42,18 +44,26 @@ function App() {
   const setDocument = useDocumentStore((state) => state.setDocument);
   const recentPaths = useDocumentStore((state) => state.recentPaths);
   const addRecentPath = useDocumentStore((state) => state.addRecentPath);
+  const settings = useSettingsStore((state) => state.settings);
+  const settingsLoaded = useSettingsStore((state) => state.isLoaded);
+  const updateSettings = useSettingsStore((state) => state.updateSettings);
+  const replaceSettings = useSettingsStore((state) => state.replaceSettings);
+  const markSettingsLoaded = useSettingsStore((state) => state.markLoaded);
   const [isOpening, setIsOpening] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
   const [isDragActive, setIsDragActive] = useState(false);
-  const [focusMode, setFocusMode] = useState(false);
-  const [alwaysOnTop, setAlwaysOnTop] = useState(true);
+  const focusMode = settings.focusMode;
+  const alwaysOnTop = settings.alwaysOnTop;
   const [globalShortcutMessage, setGlobalShortcutMessage] = useState<string | null>(null);
-  const [globalShortcuts, setGlobalShortcuts] = useState<GlobalShortcutMap>({
-    ...DEFAULT_GLOBAL_SHORTCUTS,
-  });
+  const globalShortcuts = settings.globalShortcuts;
   const globalShortcutManagerRef = useRef<ReturnType<
     typeof createGlobalShortcutManager
   > | null>(null);
+  const capturePositionRef = useRef<() => void>(() => undefined);
+  const registerPositionCapture = useCallback((capture: () => void) => {
+    capturePositionRef.current = capture;
+  }, []);
 
   const loadDocument = useCallback(
     async (load: () => Promise<Awaited<ReturnType<typeof openDocumentFromPath>> | null>) => {
@@ -76,18 +86,14 @@ function App() {
   );
 
   const handleOpenDocument = useCallback(() => loadDocument(openDocument), [loadDocument]);
-  const handleToggleAlwaysOnTop = useCallback(async () => {
-    const nextValue = !alwaysOnTop;
-    if (isTauri()) {
-      try {
-        await getCurrentWindow().setAlwaysOnTop(nextValue);
-      } catch {
-        setErrorMessage("CueSill couldn't change the always-on-top setting.");
-        return;
-      }
-    }
-    setAlwaysOnTop(nextValue);
-  }, [alwaysOnTop]);
+  const handleToggleAlwaysOnTop = useCallback(
+    () =>
+      updateSettings((current) => ({
+        ...current,
+        alwaysOnTop: !current.alwaysOnTop,
+      })),
+    [updateSettings],
+  );
 
   const toggleWindowVisibility = useCallback(async () => {
     const currentWindow = getCurrentWindow();
@@ -113,10 +119,16 @@ function App() {
           presentation.togglePlayback();
           break;
         case "increase-speed":
-          presentation.setSpeed(presentation.speed + 0.25);
+          useSettingsStore.getState().updateSettings((current) => ({
+            ...current,
+            speed: current.speed + 0.25,
+          }));
           break;
         case "decrease-speed":
-          presentation.setSpeed(presentation.speed - 0.25);
+          useSettingsStore.getState().updateSettings((current) => ({
+            ...current,
+            speed: current.speed - 0.25,
+          }));
           break;
         case "toggle-window":
           void toggleWindowVisibility();
@@ -135,7 +147,10 @@ function App() {
       try {
         const reassigned = await manager.reassign(action, shortcut);
         if (reassigned) {
-          setGlobalShortcuts((current) => ({ ...current, [action]: shortcut }));
+          updateSettings((current) => ({
+            ...current,
+            globalShortcuts: { ...current.globalShortcuts, [action]: shortcut },
+          }));
         }
         return reassigned;
       } catch (error) {
@@ -146,8 +161,147 @@ function App() {
         return false;
       }
     },
-    [],
+    [updateSettings],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isTauri()) {
+      markSettingsLoaded();
+      return;
+    }
+
+    void loadSettings()
+      .then((loadedSettings) => {
+        if (cancelled) {
+          return;
+        }
+        replaceSettings(loadedSettings);
+        useDocumentStore.getState().setRecentPaths(loadedSettings.recentPaths);
+      })
+      .catch((error: unknown) => {
+        console.error("CueSill couldn't load saved settings.", error);
+        if (!cancelled) {
+          replaceSettings(DEFAULT_SETTINGS);
+          useDocumentStore.getState().setRecentPaths([]);
+          setSettingsError("CueSill couldn't load saved settings. Safe defaults are active.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [markSettingsLoaded, replaceSettings]);
+
+  useEffect(() => {
+    if (!settingsLoaded || !isTauri()) {
+      return;
+    }
+
+    let cancelled = false;
+    void saveSettings(settings)
+      .then(() => {
+        if (!cancelled) {
+          setSettingsError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("CueSill couldn't save settings.", error);
+        if (!cancelled) {
+          setSettingsError("CueSill couldn't save preferences. Check local storage access.");
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [settings, settingsLoaded]);
+
+  useEffect(() => {
+    if (!settingsLoaded || recentPaths.length === settings.recentPaths.length) {
+      if (
+        settingsLoaded &&
+        recentPaths.some((path, index) => settings.recentPaths[index] !== path)
+      ) {
+        updateSettings((current) => ({ ...current, recentPaths }));
+      }
+      return;
+    }
+
+    updateSettings((current) => ({ ...current, recentPaths }));
+  }, [recentPaths, settings.recentPaths, settingsLoaded, updateSettings]);
+
+  useEffect(() => {
+    if (!settingsLoaded || !isTauri()) {
+      return;
+    }
+
+    void getCurrentWindow()
+      .setAlwaysOnTop(alwaysOnTop)
+      .catch((error: unknown) => {
+        console.error("CueSill couldn't apply the always-on-top setting.", error);
+        setErrorMessage("CueSill couldn't change the always-on-top setting.");
+      });
+  }, [alwaysOnTop, settingsLoaded]);
+
+  useEffect(() => {
+    if (!settingsLoaded || !isTauri()) {
+      return;
+    }
+
+    let cancelled = false;
+    const restoreWindow = async () => {
+      try {
+        await restoreStateCurrent();
+        const currentWindow = getCurrentWindow();
+        const [monitors, primary, position, size] = await Promise.all([
+          availableMonitors(),
+          primaryMonitor(),
+          currentWindow.outerPosition(),
+          currentWindow.outerSize(),
+        ]);
+        if (cancelled) {
+          return;
+        }
+
+        const correctedPosition = recoverWindowPosition(
+          {
+            x: position.x,
+            y: position.y,
+            width: size.width,
+            height: size.height,
+          },
+          monitors.map((monitor, index) => ({
+            x: monitor.position.x,
+            y: monitor.position.y,
+            width: monitor.size.width,
+            height: monitor.size.height,
+            primary: primary
+              ? monitor.position.x === primary.position.x &&
+                monitor.position.y === primary.position.y
+              : index === 0,
+          })),
+        );
+        if (correctedPosition) {
+          await currentWindow.setPosition(
+            new PhysicalPosition(correctedPosition.x, correctedPosition.y),
+          );
+        }
+      } catch (error) {
+        console.error("CueSill couldn't restore its window position.", error);
+        if (!cancelled) {
+          setErrorMessage(
+            "CueSill couldn't restore its window position. Move it to a visible display.",
+          );
+        }
+      }
+    };
+
+    void restoreWindow();
+    return () => {
+      cancelled = true;
+    };
+  }, [settingsLoaded]);
 
   useEffect(() => {
     if (!isTauri()) {
@@ -200,19 +354,19 @@ function App() {
         void handleToggleAlwaysOnTop();
       } else if (commandKey && event.key.toLowerCase() === "f") {
         event.preventDefault();
-        setFocusMode((enabled) => !enabled);
+        updateSettings((current) => ({ ...current, focusMode: !current.focusMode }));
       } else if (event.key === "Escape" && focusMode) {
         event.preventDefault();
-        setFocusMode(false);
+        updateSettings((current) => ({ ...current, focusMode: false }));
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [focusMode, handleOpenDocument, handleToggleAlwaysOnTop]);
+  }, [focusMode, handleOpenDocument, handleToggleAlwaysOnTop, updateSettings]);
 
   useEffect(() => {
-    if (!isTauri()) {
+    if (!isTauri() || !settingsLoaded) {
       return;
     }
 
@@ -222,7 +376,7 @@ function App() {
     globalShortcutManagerRef.current = manager;
 
     void manager
-      .registerDefaults()
+      .registerDefaults(globalShortcuts)
       .then((unavailable) => {
         registered = true;
         if (cancelled) {
@@ -237,6 +391,8 @@ function App() {
           setGlobalShortcutMessage(
             `System-wide shortcuts unavailable: ${names}. Local controls still work.`,
           );
+        } else {
+          setGlobalShortcutMessage(null);
         }
       })
       .catch((error: unknown) => {
@@ -259,10 +415,11 @@ function App() {
         });
       }
     };
-  }, [handleGlobalShortcut]);
+  }, [globalShortcuts, handleGlobalShortcut, settingsLoaded]);
 
   return (
     <div
+      data-theme={settings.appearance.theme}
       className={`app-shell bg-canvas text-text flex min-h-screen flex-col ${focusMode ? "app-shell--focus" : ""}`}
     >
       <header
@@ -323,20 +480,26 @@ function App() {
             </button>
           </div>
         )}
-        <button
-          className="button-secondary always-on-top"
-          type="button"
-          aria-label={alwaysOnTop ? "Disable always on top" : "Enable always on top"}
-          aria-pressed={alwaysOnTop}
-          title={alwaysOnTop ? "Always on top" : "Not always on top"}
-          onClick={() => void handleToggleAlwaysOnTop()}
-        >
-          {alwaysOnTop ? (
-            <Pin aria-hidden="true" size={16} />
-          ) : (
-            <PinOff aria-hidden="true" size={16} />
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <SettingsPanel
+            onBeforeAppearanceChange={() => capturePositionRef.current()}
+            onReassignGlobalShortcut={handleReassignGlobalShortcut}
+          />
+          <button
+            className="button-secondary always-on-top"
+            type="button"
+            aria-label={alwaysOnTop ? "Disable always on top" : "Enable always on top"}
+            aria-pressed={alwaysOnTop}
+            title={alwaysOnTop ? "Always on top" : "Not always on top"}
+            onClick={handleToggleAlwaysOnTop}
+          >
+            {alwaysOnTop ? (
+              <Pin aria-hidden="true" size={16} />
+            ) : (
+              <PinOff aria-hidden="true" size={16} />
+            )}
+          </button>
+        </div>
       </header>
 
       <main
@@ -362,13 +525,19 @@ function App() {
               {globalShortcutMessage}
             </p>
           )}
+          {settingsError && (
+            <p className="px-7 pt-3 text-sm text-amber-200" role="alert">
+              {settingsError}
+            </p>
+          )}
           {document ? (
             <Teleprompter
               document={document}
               focusMode={focusMode}
-              globalShortcuts={globalShortcuts}
-              onReassignGlobalShortcut={handleReassignGlobalShortcut}
-              onToggleFocusMode={() => setFocusMode((enabled) => !enabled)}
+              onRegisterPositionCapture={registerPositionCapture}
+              onToggleFocusMode={() =>
+                updateSettings((current) => ({ ...current, focusMode: !current.focusMode }))
+              }
             />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">

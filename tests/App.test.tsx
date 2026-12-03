@@ -4,6 +4,8 @@ import App from "../src/App";
 import { DocumentLoadError, openDocument } from "../src/services/documentService";
 import { useDocumentStore } from "../src/stores/documentStore";
 import { usePresentationStore } from "../src/stores/presentationStore";
+import { useSettingsStore } from "../src/stores/settingsStore";
+import { DEFAULT_SETTINGS } from "../src/types/settings";
 
 vi.mock("../src/services/documentService", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/services/documentService")>();
@@ -16,7 +18,7 @@ describe("CueSill window", () => {
     useDocumentStore.getState().setDocument(null);
     useDocumentStore.getState().setRecentPaths([]);
     usePresentationStore.getState().setIsPlaying(false);
-    usePresentationStore.getState().setSpeed(1);
+    useSettingsStore.getState().replaceSettings(DEFAULT_SETTINGS);
   });
 
   it("opens a selected script and renders its Markdown", async () => {

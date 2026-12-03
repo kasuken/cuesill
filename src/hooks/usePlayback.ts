@@ -6,6 +6,7 @@ import {
   clampPlaybackSpeed,
 } from "../utils/readingMetrics";
 import { usePresentationStore } from "../stores/presentationStore";
+import { useSettingsStore } from "../stores/settingsStore";
 
 const PROGRESS_UPDATE_INTERVAL_MS = 200;
 
@@ -13,8 +14,8 @@ export function usePlayback() {
   const viewportRef = useRef<HTMLDivElement>(null);
   const isPlaying = usePresentationStore((state) => state.isPlaying);
   const setIsPlaying = usePresentationStore((state) => state.setIsPlaying);
-  const speed = usePresentationStore((state) => state.speed);
-  const setStoredSpeed = usePresentationStore((state) => state.setSpeed);
+  const speed = useSettingsStore((state) => state.settings.speed);
+  const updateSettings = useSettingsStore((state) => state.updateSettings);
   const [progress, setProgress] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const speedRef = useRef(speed);
@@ -71,10 +72,10 @@ export function usePlayback() {
     (nextSpeed: number) => {
       const boundedSpeed = clampPlaybackSpeed(nextSpeed);
       speedRef.current = boundedSpeed;
-      setStoredSpeed(boundedSpeed);
+      updateSettings((current) => ({ ...current, speed: boundedSpeed }));
       updateProgress(true);
     },
-    [setStoredSpeed, updateProgress],
+    [updateSettings, updateProgress],
   );
 
   const seekToProgress = useCallback(

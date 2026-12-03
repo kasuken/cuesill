@@ -4,6 +4,35 @@ All notable CueSill changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0] - 2026-12-03
+
+### Added
+
+- **Personalized reading settings** — adjust theme, system font, size, weight,
+  line height, letter spacing, alignment, colors, padding, auto-fit, and the
+  reading guide from one compact panel.
+- **Saved local preferences** — CueSill remembers appearance, playback speed,
+  global shortcuts, recent scripts, focus mode, and always-on-top preference;
+  playback starts paused after each launch.
+- **Window recovery** — restore window size, position, and maximized state, and
+  move an off-screen window back onto a connected display.
+- **Reset to defaults** — restore the default preferences and clear recent
+  script paths.
+
+### Changed
+
+- **Settings organization** — group appearance, playback, window, and global
+  shortcut controls in the title-bar Settings panel.
+- **Typography continuity** — preserve the reading location when appearance
+  settings change.
+
+### Fixed
+
+- **Focus mode toolbar** — the reading toolbar now hides correctly when focus
+  mode is enabled.
+
+---
+
 ## [0.4.0] - 2026-12-03
 
 ### Added
@@ -51,6 +80,7 @@ All notable CueSill changes are documented here. This project follows
 - **CueSill visual identity** — apply the Midnight, Indigo, Mint, and Cloud
   palette and the supplied logo to the application window and native icons.
 
+[0.5.0]: https://github.com/kasuken/cuesill/releases/tag/v0.5.0
 [0.4.0]: https://github.com/kasuken/cuesill/releases/tag/v0.4.0
 [0.3.0]: https://github.com/kasuken/cuesill/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kasuken/cuesill/releases/tag/v0.2.0

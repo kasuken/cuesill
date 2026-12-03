@@ -16,9 +16,9 @@ A lightweight, Markdown-first desktop teleprompter for talks, training, and live
 
 > **Early preview:** CueSill includes local script reading, adjustable
 > continuous playback, adaptive typography, keyboard controls, configurable
-> global shortcuts, and focus mode. Preference persistence and broad platform
-> validation are still in progress; do not rely on it for a production
-> presentation yet.
+> global shortcuts, configurable appearance, local preference persistence, and
+> focus mode. Broad platform validation is still in progress; do not rely on it
+> for a production presentation yet.
 
 ## Why CueSill?
 
@@ -37,14 +37,21 @@ keeps the script readable beside the application you are presenting.
   jumps, a 0.25x–4x speed slider, and a seekable progress bar with a remaining
   time estimate.
 - **Tune the reading area** with auto-fit or fixed base typography and an
-  optional stationary reading guide. Resizing preserves the current reading
-  location where possible.
+  optional stationary reading guide, system font choices, text alignment,
+  colors, line height, letter spacing, and adjustable padding. Resizing and
+  appearance changes preserve the current reading location where possible.
+- **Personalize CueSill** from the compact Settings panel. Preferences are
+  versioned and stored locally; scripts remain paused when the app starts.
+- **Restore your workspace** with saved window size and position, automatic
+  recovery when a display is disconnected, always-on-top preference, and up
+  to ten recent script paths across sessions.
 - **Present with less chrome** using focus mode, with the speed slider
   remaining available and playback controls revealed when the pointer enters.
 - **Use keyboard controls** for playback, speed, jumps, font size, opening
   scripts, focus mode, and always-on-top. System-wide play, speed, and
-  show/hide shortcuts can be reassigned from the reading toolbar.
-- **Reload or revisit a script** during the current session.
+  show/hide shortcuts can be reassigned from Settings.
+- **Reload or revisit a script** from the recent list, including after
+  restarting CueSill.
 - **Keep content on-device.** Files are read without modifying them; raw HTML
   does not execute, links remain readable text, and remote images are not
   loaded.
@@ -52,7 +59,8 @@ keeps the script readable beside the application you are presenting.
   content dependency.
 
 The MVP is still being completed. See the
-[six-epic implementation plan](docs/IMPLEMENTATION-PLAN.md) for remaining work.
+[six-epic implementation plan](docs/IMPLEMENTATION-PLAN.md) for current status
+and remaining work.
 
 ## Get CueSill
 
@@ -97,9 +105,15 @@ Open or drop a Markdown or text script, then press **Start scrolling**. Adjust
 the speed from the vertical slider, pause when needed, or jump through the
 script with the transport buttons. The progress slider seeks to any point, and
 the remaining-time estimate follows the current speed. Use the reading
-toolbar to switch auto-fit typography, change its base size, hide the reading
-guide, or reassign global shortcuts. Press **Ctrl/Cmd+F** to enter focus mode;
-**Escape** exits it.
+toolbar for quick typography and reading-guide controls; open **Settings** for
+the full appearance, playback, window, and keyboard-shortcut preferences.
+Press **Ctrl/Cmd+F** to enter focus mode; **Escape** exits it.
+
+CueSill saves preferences on the device, including appearance, speed,
+shortcuts, recent script paths, and focus/window preferences. The native
+window-state plugin restores size and position; if a saved position is no
+longer reachable on a connected display, CueSill moves the window back into
+view. Playback always starts paused.
 
 ## Development checks
 
