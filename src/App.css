@@ -697,6 +697,95 @@ button:disabled {
   gap: 3px;
 }
 
+.section-markers {
+  position: relative;
+  height: 24px;
+}
+
+.section-markers-track {
+  position: absolute;
+  inset: 0 12px;
+}
+
+.section-markers-track > .section-marker,
+.section-marker-group > .section-marker {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.section-marker {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  color: var(--color-accent);
+  background: transparent;
+  cursor: pointer;
+  list-style: none;
+}
+
+.section-marker::-webkit-details-marker {
+  display: none;
+}
+
+.section-marker span {
+  width: 4px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.section-marker-group .section-marker span {
+  width: 8px;
+  border-radius: 3px;
+}
+
+.section-marker:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.section-marker-menu {
+  position: absolute;
+  z-index: 4;
+  bottom: 100%;
+  left: 0;
+  display: grid;
+  width: min(280px, 100%);
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 8px;
+  padding: 4px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+
+.section-marker-group--right .section-marker-menu {
+  right: 0;
+  left: auto;
+}
+
+.section-marker-menu button {
+  border: 0;
+  border-radius: 5px;
+  padding: 8px;
+  color: var(--color-text);
+  background: transparent;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.section-marker-menu button:hover,
+.section-marker-menu button:focus-visible {
+  background: var(--color-raised);
+}
+
 .progress-slider {
   width: 100%;
   accent-color: var(--color-accent);

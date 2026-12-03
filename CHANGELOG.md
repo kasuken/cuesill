@@ -4,6 +4,15 @@ All notable CueSill changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0] - 2026-12-03
+
+### Added
+
+- **Section markers** — jump to Markdown headings from the progress bar.
+  Nearby headings are grouped so each remains accessible.
+
+---
+
 ## [0.5.3] - 2026-12-03
 
 ### Added
@@ -107,6 +116,7 @@ All notable CueSill changes are documented here. This project follows
 - **CueSill visual identity** — apply the Midnight, Indigo, Mint, and Cloud
   palette and the supplied logo to the application window and native icons.
 
+[0.6.0]: https://github.com/kasuken/cuesill/releases/tag/v0.6.0
 [0.5.3]: https://github.com/kasuken/cuesill/releases/tag/v0.5.3
 [0.5.2]: https://github.com/kasuken/cuesill/releases/tag/v0.5.2
 [0.5.1]: https://github.com/kasuken/cuesill/releases/tag/v0.5.1

@@ -49,6 +49,8 @@ decorations vary by platform.
 - **Control continuous scrolling** with play, pause, restart, viewport-sized
   jumps, a 0.25x–4x speed slider, and a seekable progress bar with a remaining
   time estimate.
+- **Jump to a section** using Markdown heading markers along the progress bar.
+  Nearby headings are grouped so each remains selectable.
 - **Tune the reading area** with auto-fit or fixed base typography and an
   optional stationary reading guide, system font choices, text alignment,
   colors, line height, letter spacing, and adjustable padding. Resizing and
@@ -117,7 +119,9 @@ notarization are not configured.
 Open or drop a Markdown or text script, then press **Start scrolling**. Adjust
 the speed from the vertical slider, pause when needed, or jump through the
 script with the transport buttons. The progress slider seeks to any point, and
-the remaining-time estimate follows the current speed. Use the reading
+the remaining-time estimate follows the current speed. Select a heading marker
+above the progress bar to jump to that section; grouped markers open a list.
+Use the reading
 toolbar for quick typography and reading-guide controls; open **Settings** for
 the full appearance, playback, window, and keyboard-shortcut preferences.
 Press **Ctrl/Cmd+F** to enter focus mode; **Escape** exits it.

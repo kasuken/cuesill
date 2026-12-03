@@ -86,6 +86,10 @@ module only when an MVP feature needs it.
 - **Reflow:** preserve the current reading location by stable rendered block ID
   and relative offset. Progress percentage is for display and seeking, not the
   sole source of position restoration.
+- **Section navigation:** user-requested heading markers are measured from the
+  rendered Markdown and aligned with the reading guide. Recalculate them on
+  reflow and group nearby markers to keep each section selectable. Previous and
+  next section commands remain deferred P1 work.
 - **Preferences:** Zustand holds current UI state; the Tauri Store plugin
   persists versioned, validated local preferences in `settings.json`. Version
   1 stores appearance, playback speed, shortcuts, focus/window preferences,

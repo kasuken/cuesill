@@ -106,7 +106,8 @@ persistence; manually verify restart and display-change recovery.
   publish versioned GitHub Releases. Add signing/notarization only when
   credentials and platform configuration are available.
 - Investigate P1 screen-capture protection only as best-effort, with explicit
-  warnings; keep other P1 and section 15 out-of-scope features deferred.
+  warnings. User-requested heading markers are implemented; other P1 and
+  section 15 out-of-scope features remain deferred.
 
 **Exit checks:** all automated checks pass, manual integration results and
 known limitations are documented, and claimed release artifacts are available.

@@ -26,8 +26,14 @@ import {
 import { isEditableTarget } from "../../utils/keyboard";
 import { usePlayback } from "../../hooks/usePlayback";
 import { MarkdownDocument } from "./MarkdownDocument";
+import { SectionMarkers } from "./SectionMarkers";
 import { useSettingsStore } from "../../stores/settingsStore";
 import type { AppearanceSettings } from "../../types/settings";
+import {
+  getSectionScrollTop,
+  measureSectionMarkers,
+  type SectionMarker,
+} from "../../utils/sectionMarkers";
 
 type TeleprompterProps = {
   document: ScriptDocument;
@@ -67,6 +73,7 @@ export function Teleprompter({
   const [viewportSize, setViewportSize] = useState<ViewportSize>({ width: 0, height: 0 });
   const viewportSizeRef = useRef(viewportSize);
   const [focusControlsVisible, setFocusControlsVisible] = useState(true);
+  const [sectionMarkers, setSectionMarkers] = useState<SectionMarker[]>([]);
   const appearance = useSettingsStore((state) => state.settings.appearance);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const {
@@ -88,6 +95,27 @@ export function Teleprompter({
       pendingPositionRef.current = captureReadingPosition(scrollViewport, content);
     }
   }, [viewportRef]);
+
+  const updateSectionMarkers = useCallback(() => {
+    const viewport = viewportRef.current;
+    const content = contentRef.current;
+    if (viewport && content) {
+      setSectionMarkers(measureSectionMarkers(viewport, content));
+    }
+  }, [viewportRef]);
+
+  const navigateToSection = useCallback(
+    (marker: SectionMarker) => {
+      const viewport = viewportRef.current;
+      const content = contentRef.current;
+      if (viewport && content) {
+        viewport.scrollTop = getSectionScrollTop(viewport, marker.heading);
+        lastPositionRef.current = captureReadingPosition(viewport, content);
+        updateProgress(true);
+      }
+    },
+    [updateProgress, viewportRef],
+  );
 
   useEffect(() => {
     onRegisterPositionCapture(capturePendingPosition);
@@ -220,14 +248,27 @@ export function Teleprompter({
     }
     updateProgress(true);
     lastPositionRef.current = captureReadingPosition(scrollViewport, content);
+    updateSectionMarkers();
   }, [
     appearance,
+    document,
     effectiveFontSize,
     updateProgress,
+    updateSectionMarkers,
     viewportRef,
     viewportSize.height,
     viewportSize.width,
   ]);
+
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(updateSectionMarkers);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [updateSectionMarkers]);
 
   useEffect(() => {
     const scrollViewport = viewportRef.current;
@@ -464,6 +505,7 @@ export function Teleprompter({
         </div>
 
         <div className="progress-controls">
+          <SectionMarkers markers={sectionMarkers} onNavigate={navigateToSection} />
           <input
             className="progress-slider"
             type="range"

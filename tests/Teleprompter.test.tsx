@@ -31,6 +31,7 @@ describe("Teleprompter", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -105,6 +106,60 @@ describe("Teleprompter", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Restart script" }));
     expect(viewport.scrollTop).toBe(0);
+  });
+
+  it("navigates to headings after reflow and clears markers for a new script", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(500);
+    const documentWithSections = {
+      ...script,
+      content: "# Workshop\n\nIntroduction.\n\n## Details\n\nMore information.",
+    };
+    const props = {
+      document: documentWithSections,
+      focusMode: false,
+      onToggleFocusMode: vi.fn(),
+      onRegisterPositionCapture: vi.fn(),
+    };
+    const { rerender } = render(<Teleprompter {...props} />);
+    const viewport = screen.getByRole("region", { name: "Script reading area" });
+    const introduction = screen.getByRole("heading", { name: "Workshop" });
+    const details = screen.getByRole("heading", { name: "Details" });
+    let detailsTop = 400;
+    Object.defineProperties(viewport, {
+      clientHeight: { configurable: true, value: 150 },
+      scrollHeight: { configurable: true, value: 1050 },
+    });
+    viewport.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+    introduction.getBoundingClientRect = () => ({ top: 200 }) as DOMRect;
+    details.getBoundingClientRect = () => ({ top: detailsTop - viewport.scrollTop }) as DOMRect;
+
+    act(() => {
+      useSettingsStore.getState().updateSettings((current) => ({
+        ...current,
+        appearance: { ...current.appearance, baseFontSize: 33 },
+      }));
+    });
+    expect(screen.getByRole("button", { name: "Jump to Details (section 2)" })).toHaveStyle({
+      left: `${(250 / 900) * 100}%`,
+    });
+
+    detailsTop = 600;
+    act(() => {
+      useSettingsStore.getState().updateSettings((current) => ({
+        ...current,
+        appearance: { ...current.appearance, baseFontSize: 34 },
+      }));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Jump to Details (section 2)" }));
+    expect(viewport.scrollTop).toBe(450);
+    expect(screen.getByRole("slider", { name: "Script progress" })).toHaveValue("50");
+    fireEvent.click(screen.getByRole("button", { name: "Jump to Details (section 2)" }));
+    expect(viewport.scrollTop).toBe(450);
+
+    rerender(
+      <Teleprompter {...props} document={{ ...script, content: "No headings here." }} />,
+    );
+    expect(screen.queryByRole("navigation", { name: "Script sections" })).toBeNull();
   });
 
   it("refreshes progress after a manual scroll inside the update interval", async () => {

@@ -1,6 +1,6 @@
 [package]
 name = "cuesill"
-version = "0.5.3"
+version = "0.6.0"
 description = "A lightweight, Markdown-first desktop teleprompter"
 authors = ["CueSill contributors"]
 edition = "2024"
