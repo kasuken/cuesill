@@ -1,5 +1,12 @@
-import { Eye, FastForward, Pause, Play, RotateCcw, Rewind, Type } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Eye, EyeOff, FastForward, Pause, Play, RotateCcw, Rewind, Type } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import type { ScriptDocument } from "../../services/documentService";
 import {
   calculateEffectiveFontSize,
@@ -17,11 +24,23 @@ import {
   restoreReadingPosition,
   type ReadingPosition,
 } from "../../utils/readingPosition";
+import { isEditableTarget, toGlobalShortcut } from "../../utils/keyboard";
 import { usePlayback } from "../../hooks/usePlayback";
 import { MarkdownDocument } from "./MarkdownDocument";
+import type {
+  GlobalShortcutAction,
+  GlobalShortcutMap,
+} from "../../services/globalShortcutService";
 
 type TeleprompterProps = {
   document: ScriptDocument;
+  focusMode: boolean;
+  onToggleFocusMode: () => void;
+  globalShortcuts: GlobalShortcutMap;
+  onReassignGlobalShortcut: (
+    action: GlobalShortcutAction,
+    shortcut: string,
+  ) => Promise<boolean>;
 };
 
 type ViewportSize = {
@@ -29,7 +48,13 @@ type ViewportSize = {
   height: number;
 };
 
-export function Teleprompter({ document }: TeleprompterProps) {
+export function Teleprompter({
+  document,
+  focusMode,
+  onToggleFocusMode,
+  globalShortcuts,
+  onReassignGlobalShortcut,
+}: TeleprompterProps) {
   const {
     viewportRef,
     isPlaying,
@@ -52,6 +77,8 @@ export function Teleprompter({ document }: TeleprompterProps) {
   const [baseFontSize, setBaseFontSize] = useState(DEFAULT_FONT_SIZE);
   const [autoFit, setAutoFit] = useState(true);
   const [showReadingGuide, setShowReadingGuide] = useState(true);
+  const [focusControlsVisible, setFocusControlsVisible] = useState(true);
+  const [shortcutMessage, setShortcutMessage] = useState<string | null>(null);
 
   const effectiveFontSize = calculateEffectiveFontSize(
     Math.max(0, viewportSize.width - 48),
@@ -66,6 +93,34 @@ export function Teleprompter({ document }: TeleprompterProps) {
     }
   }, [viewportRef]);
 
+  const changeTypography = useCallback(
+    (change: () => void) => {
+      capturePendingPosition();
+      change();
+    },
+    [capturePendingPosition],
+  );
+
+  const captureGlobalShortcut = async (
+    action: GlobalShortcutAction,
+    event: ReactKeyboardEvent<HTMLInputElement>,
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const shortcut = toGlobalShortcut(event.nativeEvent);
+    if (!shortcut) {
+      setShortcutMessage("Use Ctrl/Cmd or Alt with a letter, number, arrow, or Space.");
+      return;
+    }
+
+    const reassigned = await onReassignGlobalShortcut(action, shortcut);
+    setShortcutMessage(
+      reassigned
+        ? `Shortcut set to ${shortcut}.`
+        : `${shortcut} is unavailable. Try another combination; local controls still work.`,
+    );
+  };
+
   const handleScroll = useCallback(() => {
     const now = performance.now();
     if (now - lastAnchorCaptureRef.current >= 120) {
@@ -78,6 +133,68 @@ export function Teleprompter({ document }: TeleprompterProps) {
     }
     updateProgress();
   }, [updateProgress, viewportRef]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) {
+        return;
+      }
+
+      const commandKey = event.ctrlKey || event.metaKey;
+      if (commandKey && (event.key === "+" || (event.code === "Equal" && event.shiftKey))) {
+        event.preventDefault();
+        changeTypography(() => setBaseFontSize((size) => Math.min(MAX_FONT_SIZE, size + 2)));
+        return;
+      }
+      if (commandKey && (event.key === "-" || event.key === "_")) {
+        event.preventDefault();
+        changeTypography(() => setBaseFontSize((size) => Math.max(MIN_FONT_SIZE, size - 2)));
+        return;
+      }
+      if (commandKey || event.altKey) {
+        return;
+      }
+
+      switch (event.key) {
+        case " ":
+          if (
+            event.target instanceof HTMLElement &&
+            event.target.closest("button, a, summary, [role='button']")
+          ) {
+            return;
+          }
+          event.preventDefault();
+          setIsPlaying((playing) => !playing);
+          break;
+        case "ArrowUp":
+          event.preventDefault();
+          setSpeed(speed + 0.25);
+          break;
+        case "ArrowDown":
+          event.preventDefault();
+          setSpeed(speed - 0.25);
+          break;
+        case "ArrowLeft":
+          event.preventDefault();
+          jumpByViewport(-1);
+          break;
+        case "ArrowRight":
+          event.preventDefault();
+          jumpByViewport(1);
+          break;
+        case "Home":
+          event.preventDefault();
+          restart();
+          break;
+        case "Escape":
+          setIsPlaying(false);
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [changeTypography, jumpByViewport, restart, setIsPlaying, setSpeed, speed]);
 
   useEffect(() => {
     const handleWindowResize = () => {
@@ -166,13 +283,12 @@ export function Teleprompter({ document }: TeleprompterProps) {
     return () => observer.disconnect();
   }, [setIsPlaying, viewportRef]);
 
-  const changeTypography = (change: () => void) => {
-    capturePendingPosition();
-    change();
-  };
-
   return (
-    <div className="teleprompter">
+    <div
+      className={`teleprompter${focusMode ? "teleprompter--focus" : ""}`}
+      onPointerEnter={() => focusMode && setFocusControlsVisible(true)}
+      onPointerLeave={() => focusMode && setFocusControlsVisible(false)}
+    >
       <div className="reading-toolbar">
         <button
           className="reading-option"
@@ -209,6 +325,49 @@ export function Teleprompter({ document }: TeleprompterProps) {
           <Eye aria-hidden="true" size={15} />
           <span>Reading guide</span>
         </button>
+        <button
+          className="reading-option"
+          type="button"
+          aria-pressed={focusMode}
+          aria-label={focusMode ? "Exit focus mode" : "Enter focus mode"}
+          onClick={onToggleFocusMode}
+        >
+          {focusMode ? (
+            <EyeOff aria-hidden="true" size={15} />
+          ) : (
+            <Eye aria-hidden="true" size={15} />
+          )}
+          <span>{focusMode ? "Exit focus" : "Focus mode"}</span>
+        </button>
+        <details className="shortcut-settings">
+          <summary>Global shortcuts</summary>
+          <div className="shortcut-settings-panel">
+            {(
+              [
+                ["toggle-playback", "Play or pause"],
+                ["increase-speed", "Increase speed"],
+                ["decrease-speed", "Decrease speed"],
+                ["toggle-window", "Show or hide CueSill"],
+              ] as const
+            ).map(([action, label]) => (
+              <label key={action}>
+                <span>{label}</span>
+                <input
+                  type="text"
+                  readOnly
+                  value={globalShortcuts[action]}
+                  aria-label={`${label} global shortcut`}
+                  title="Focus and press a shortcut"
+                  onKeyDown={(event) => void captureGlobalShortcut(action, event)}
+                />
+              </label>
+            ))}
+            <p role="status">
+              {shortcutMessage ??
+                "Focus a shortcut and press a key with Ctrl/Cmd or Alt to change it."}
+            </p>
+          </div>
+        </details>
       </div>
 
       <div className="reading-stage">
@@ -257,9 +416,26 @@ export function Teleprompter({ document }: TeleprompterProps) {
             Reset
           </button>
         </aside>
+        {focusMode && (
+          <button
+            className={`focus-exit${focusControlsVisible ? "" : "focus-exit--hidden"}`}
+            type="button"
+            aria-label="Exit focus mode"
+            aria-hidden={!focusControlsVisible}
+            inert={!focusControlsVisible}
+            onClick={onToggleFocusMode}
+          >
+            Exit focus
+          </button>
+        )}
       </div>
 
-      <footer className="playback-bar" aria-label="Playback controls">
+      <footer
+        className={`playback-bar${focusMode && !focusControlsVisible ? "playback-bar--hidden" : ""}`}
+        aria-label="Playback controls"
+        aria-hidden={focusMode && !focusControlsVisible}
+        inert={focusMode && !focusControlsVisible}
+      >
         <div className="transport-controls">
           <button
             className="icon-control"

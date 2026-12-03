@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import { DocumentLoadError, openDocument } from "../src/services/documentService";
 import { useDocumentStore } from "../src/stores/documentStore";
+import { usePresentationStore } from "../src/stores/presentationStore";
 
 vi.mock("../src/services/documentService", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/services/documentService")>();
@@ -14,6 +15,8 @@ describe("CueSill window", () => {
     vi.mocked(openDocument).mockReset();
     useDocumentStore.getState().setDocument(null);
     useDocumentStore.getState().setRecentPaths([]);
+    usePresentationStore.getState().setIsPlaying(false);
+    usePresentationStore.getState().setSpeed(1);
   });
 
   it("opens a selected script and renders its Markdown", async () => {
@@ -55,5 +58,31 @@ describe("CueSill window", () => {
     await screen.findByRole("heading", { name: "Workshop" });
 
     expect(useDocumentStore.getState().recentPaths).toEqual(["C:\\scripts\\workshop.md"]);
+  });
+
+  it("opens a script with Ctrl+O", async () => {
+    vi.mocked(openDocument).mockResolvedValue({
+      name: "workshop.md",
+      path: "C:\\scripts\\workshop.md",
+      content: "# Workshop",
+    });
+
+    render(<App />);
+    fireEvent.keyDown(window, { key: "o", ctrlKey: true });
+
+    expect(await screen.findByRole("heading", { name: "Workshop" })).toBeVisible();
+  });
+
+  it("toggles always-on-top and focus mode with their local shortcuts", () => {
+    const { container } = render(<App />);
+
+    fireEvent.keyDown(window, { key: "t", ctrlKey: true });
+    expect(screen.getByRole("button", { name: "Enable always on top" })).toBeVisible();
+
+    fireEvent.keyDown(window, { key: "f", ctrlKey: true });
+    expect(container.firstElementChild).toHaveClass("app-shell--focus");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(container.firstElementChild).not.toHaveClass("app-shell--focus");
   });
 });

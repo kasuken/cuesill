@@ -271,11 +271,60 @@ button:disabled {
   border-top: 1px solid rgb(255 255 255 / 16%);
 }
 
+.app-header--focus,
+.app-footer--focus {
+  display: none;
+}
+
+.app-main--focus {
+  padding: 0;
+}
+
+.app-reading-panel--focus {
+  border: 0;
+  border-radius: 0;
+}
+
 .teleprompter {
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
+}
+
+.teleprompter--focus .reading-toolbar {
+  display: none;
+}
+
+.teleprompter--focus .playback-bar--hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.focus-exit {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 72px;
+  min-height: 36px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 8px;
+  padding: 0 12px;
+  color: var(--color-text);
+  background: rgb(15 23 42 / 92%);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.focus-exit:hover {
+  border-color: rgb(45 212 191 / 48%);
+}
+
+.focus-exit--hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .reading-toolbar {

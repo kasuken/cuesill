@@ -3,5 +3,16 @@
   "identifier": "default",
   "description": "Minimal permissions for CueSill's main window",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:allow-open", "fs:allow-read-text-file"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-hide",
+    "core:window:allow-is-visible",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-focus",
+    "core:window:allow-show",
+    "dialog:allow-open",
+    "fs:allow-read-text-file",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister"
+  ]
 }

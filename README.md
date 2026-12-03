@@ -14,9 +14,9 @@ A lightweight, Markdown-first desktop teleprompter for talks, training, and live
 
 ---
 
-> **Early preview:** CueSill now includes local script reading, adjustable
-> continuous playback, adaptive typography, and progress controls. Keyboard and
-> global shortcuts, focus mode, settings persistence, and broad platform
+> **Early preview:** CueSill includes local script reading, adjustable
+> continuous playback, adaptive typography, keyboard controls, configurable
+> global shortcuts, and focus mode. Preference persistence and broad platform
 > validation are still in progress; do not rely on it for a production
 > presentation yet.
 
@@ -39,6 +39,11 @@ keeps the script readable beside the application you are presenting.
 - **Tune the reading area** with auto-fit or fixed base typography and an
   optional stationary reading guide. Resizing preserves the current reading
   location where possible.
+- **Present with less chrome** using focus mode, with the speed slider
+  remaining available and playback controls revealed when the pointer enters.
+- **Use keyboard controls** for playback, speed, jumps, font size, opening
+  scripts, focus mode, and always-on-top. System-wide play, speed, and
+  show/hide shortcuts can be reassigned from the reading toolbar.
 - **Reload or revisit a script** during the current session.
 - **Keep content on-device.** Files are read without modifying them; raw HTML
   does not execute, links remain readable text, and remote images are not
@@ -92,8 +97,9 @@ Open or drop a Markdown or text script, then press **Start scrolling**. Adjust
 the speed from the vertical slider, pause when needed, or jump through the
 script with the transport buttons. The progress slider seeks to any point, and
 the remaining-time estimate follows the current speed. Use the reading
-toolbar to switch auto-fit typography, change its base size, or hide the
-reading guide.
+toolbar to switch auto-fit typography, change its base size, hide the reading
+guide, or reassign global shortcuts. Press **Ctrl/Cmd+F** to enter focus mode;
+**Escape** exits it.
 
 ## Development checks
 

@@ -4,6 +4,19 @@ All notable CueSill changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- **Presentation keyboard controls** — use the documented shortcuts for
+  playback, speed, jumps, typography, opening scripts, focus mode, and
+  always-on-top.
+- **Configurable system-wide shortcuts** — reassign play/pause, speed, and
+  show/hide shortcuts, with conflict reporting and local-control fallback.
+- **Focus mode and window control** — hide the surrounding interface while
+  keeping the speed slider and a clear exit path available; toggle
+  always-on-top from the title bar.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added
@@ -38,5 +51,6 @@ All notable CueSill changes are documented here. This project follows
 - **CueSill visual identity** — apply the Midnight, Indigo, Mint, and Cloud
   palette and the supplied logo to the application window and native icons.
 
+[0.4.0]: https://github.com/kasuken/cuesill/releases/tag/v0.4.0
 [0.3.0]: https://github.com/kasuken/cuesill/releases/tag/v0.3.0
 [0.2.0]: https://github.com/kasuken/cuesill/releases/tag/v0.2.0

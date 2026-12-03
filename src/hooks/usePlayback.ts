@@ -4,15 +4,17 @@ import {
   calculateProgress,
   calculateScrollDelta,
   clampPlaybackSpeed,
-  DEFAULT_PLAYBACK_SPEED,
 } from "../utils/readingMetrics";
+import { usePresentationStore } from "../stores/presentationStore";
 
 const PROGRESS_UPDATE_INTERVAL_MS = 200;
 
 export function usePlayback() {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [speed, setSpeedState] = useState(DEFAULT_PLAYBACK_SPEED);
+  const isPlaying = usePresentationStore((state) => state.isPlaying);
+  const setIsPlaying = usePresentationStore((state) => state.setIsPlaying);
+  const speed = usePresentationStore((state) => state.speed);
+  const setStoredSpeed = usePresentationStore((state) => state.setSpeed);
   const [progress, setProgress] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const speedRef = useRef(speed);
@@ -60,14 +62,19 @@ export function usePlayback() {
     [refreshProgress],
   );
 
+  useEffect(() => {
+    speedRef.current = speed;
+    updateProgress(true);
+  }, [speed, updateProgress]);
+
   const setSpeed = useCallback(
     (nextSpeed: number) => {
       const boundedSpeed = clampPlaybackSpeed(nextSpeed);
       speedRef.current = boundedSpeed;
-      setSpeedState(boundedSpeed);
+      setStoredSpeed(boundedSpeed);
       updateProgress(true);
     },
-    [updateProgress],
+    [setStoredSpeed, updateProgress],
   );
 
   const seekToProgress = useCallback(
@@ -107,7 +114,7 @@ export function usePlayback() {
       viewportRef.current.scrollTop = 0;
     }
     updateProgress(true);
-  }, [updateProgress]);
+  }, [setIsPlaying, updateProgress]);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -163,7 +170,7 @@ export function usePlayback() {
       cancelAnimationFrame(frameId);
       document.removeEventListener("visibilitychange", stopWhenHidden);
     };
-  }, [isPlaying, updateProgress]);
+  }, [isPlaying, setIsPlaying, updateProgress]);
 
   useEffect(
     () => () => {
