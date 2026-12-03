@@ -1,0 +1,25 @@
+# Changelog
+
+All notable CueSill changes are documented here. This project follows
+[Semantic Versioning](https://semver.org/) and
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- **Local script workflows** — open Markdown and plain-text files, drop a
+  single script into the window, reload it, and revisit recent scripts during
+  the current session.
+- **Safe Markdown reading** — render common Markdown and GFM content without
+  executing raw HTML or fetching remote images.
+- **CueSill desktop foundation** — establish the Tauri v2 app, accessible
+  dark reading shell, sample training script, automated checks, and
+  cross-platform CI build configuration.
+
+### Changed
+
+- **CueSill visual identity** — apply the Midnight, Indigo, Mint, and Cloud
+  palette and the supplied logo to the application window and native icons.
+
+[0.2.0]: https://github.com/kasuken/cuesill/releases/tag/v0.2.0

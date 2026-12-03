@@ -1,0 +1,281 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #0f172a;
+  --color-surface: #18243b;
+  --color-raised: #24314b;
+  --color-text: #f8fafc;
+  --color-muted: #a8b5c8;
+  --color-accent: #2dd4bf;
+  --color-heading: #6366f1;
+  --font-sans: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--color-canvas);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button {
+  font: inherit;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.button-primary,
+.button-secondary {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.button-primary {
+  color: #0c2025;
+  background: var(--color-accent);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: #64e6d3;
+}
+
+.button-secondary {
+  color: var(--color-text);
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 4%);
+}
+
+.button-secondary:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 22%);
+  background: rgb(255 255 255 / 8%);
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.recent-menu {
+  position: relative;
+}
+
+.recent-menu summary {
+  display: grid;
+  min-height: 42px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 9px;
+  padding: 0 12px;
+  color: var(--color-text);
+  background: rgb(255 255 255 / 4%);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.recent-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.recent-menu summary:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
+.recent-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  width: min(320px, 80vw);
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 10px;
+  padding: 5px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 30%);
+}
+
+.recent-menu-list button {
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 10px;
+  color: var(--color-text);
+  background: transparent;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.recent-menu-list button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 8%);
+}
+
+.drop-indicator {
+  position: absolute;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--color-accent);
+  border-radius: 12px;
+  inset: 12px;
+  color: var(--color-text);
+  background: rgb(17 26 43 / 92%);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.markdown-document {
+  color: var(--color-text);
+  font-size: 2rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.markdown-document > :first-child {
+  margin-top: 0;
+}
+
+.markdown-document h1,
+.markdown-document h2,
+.markdown-document h3,
+.markdown-document h4 {
+  color: var(--color-heading);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.markdown-document h1 {
+  font-size: 1.7em;
+}
+
+.markdown-document h2 {
+  margin-top: 1.7em;
+  font-size: 1.35em;
+}
+
+.markdown-document h3,
+.markdown-document h4 {
+  margin-top: 1.5em;
+  font-size: 1.1em;
+}
+
+.markdown-document p,
+.markdown-document ul,
+.markdown-document ol,
+.markdown-document blockquote,
+.markdown-document pre,
+.markdown-document table {
+  margin: 1em 0;
+}
+
+.markdown-document ul,
+.markdown-document ol {
+  padding-left: 1.4em;
+}
+
+.markdown-document ul {
+  list-style: disc;
+}
+
+.markdown-document ol {
+  list-style: decimal;
+}
+
+.markdown-document li + li {
+  margin-top: 0.35em;
+}
+
+.markdown-document blockquote {
+  border-left: 3px solid var(--color-accent);
+  padding-left: 1em;
+  color: var(--color-muted);
+}
+
+.markdown-document :not(pre) > code {
+  border-radius: 0.3em;
+  padding: 0.08em 0.28em;
+  background: rgb(255 255 255 / 8%);
+  font-size: 0.78em;
+  overflow-wrap: anywhere;
+}
+
+.markdown-document pre {
+  overflow-x: auto;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 10px;
+  padding: 1em;
+  background: #121e30;
+  font-size: 0.72em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.markdown-document table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.8em;
+}
+
+.markdown-document th,
+.markdown-document td {
+  border: 1px solid rgb(255 255 255 / 14%);
+  padding: 0.45em 0.65em;
+  text-align: left;
+}
+
+.markdown-document a {
+  color: var(--color-accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.15em;
+}
+
+.markdown-document hr {
+  margin: 1.5em 0;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
