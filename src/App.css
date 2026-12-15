@@ -484,9 +484,15 @@ button:disabled {
 }
 
 .teleprompter--focus .playback-bar--hidden {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
+  display: none;
+}
+
+.teleprompter--focus .speed-rail--hidden {
+  display: none;
+}
+
+.reading-guide--controls-hidden {
+  right: 0;
 }
 
 .focus-exit {

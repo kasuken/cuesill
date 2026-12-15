@@ -325,10 +325,75 @@ describe("Teleprompter", () => {
 
   it("provides an exit action while focus mode controls are revealed", () => {
     const onToggleFocusMode = vi.fn();
-    renderTeleprompter(true, onToggleFocusMode);
+    const { container } = renderTeleprompter(true, onToggleFocusMode);
 
     expect(document.querySelector(".teleprompter")).toHaveClass("teleprompter--focus");
+    fireEvent.pointerEnter(container.querySelector(".teleprompter")!);
     fireEvent.click(screen.getAllByRole("button", { name: "Exit focus mode" })[1]);
     expect(onToggleFocusMode).toHaveBeenCalledOnce();
+  });
+
+  it("hides focus controls outside the window and reveals them on pointer entry", () => {
+    const onToggleFocusMode = vi.fn();
+    const onRegisterPositionCapture = vi.fn();
+    const { container, rerender } = render(
+      <Teleprompter
+        document={script}
+        focusMode={false}
+        onToggleFocusMode={onToggleFocusMode}
+        onRegisterPositionCapture={onRegisterPositionCapture}
+      />,
+    );
+    const teleprompter = container.querySelector(".teleprompter")!;
+    fireEvent.pointerEnter(teleprompter);
+    fireEvent.pointerLeave(teleprompter);
+    rerender(
+      <Teleprompter
+        document={script}
+        focusMode
+        onToggleFocusMode={onToggleFocusMode}
+        onRegisterPositionCapture={onRegisterPositionCapture}
+      />,
+    );
+
+    const exit = container.querySelector(".focus-exit")!;
+    const playback = container.querySelector(".playback-bar")!;
+    const speed = container.querySelector(".speed-rail")!;
+    expect(exit).toHaveClass("focus-exit--hidden");
+    expect(playback).toHaveClass("playback-bar--hidden");
+    expect(speed).toHaveClass("speed-rail--hidden");
+    expect(exit).toHaveAttribute("inert");
+    expect(playback).toHaveAttribute("inert");
+    expect(speed).toHaveAttribute("inert");
+
+    fireEvent.pointerEnter(teleprompter);
+    expect(exit).not.toHaveClass("focus-exit--hidden");
+    expect(playback).not.toHaveClass("playback-bar--hidden");
+    expect(speed).not.toHaveClass("speed-rail--hidden");
+    expect(exit).not.toHaveAttribute("inert");
+    expect(playback).not.toHaveAttribute("inert");
+    expect(speed).not.toHaveAttribute("inert");
+
+    fireEvent.pointerLeave(teleprompter);
+    expect(exit).toHaveClass("focus-exit", "focus-exit--hidden");
+    expect(playback).toHaveClass("playback-bar", "playback-bar--hidden");
+    expect(speed).toHaveClass("speed-rail", "speed-rail--hidden");
+  });
+
+  it("keeps focus controls revealed when focus mode is entered with the pointer inside", () => {
+    const { container, rerender } = renderTeleprompter();
+    fireEvent.pointerEnter(container.querySelector(".teleprompter")!);
+    rerender(
+      <Teleprompter
+        document={script}
+        focusMode
+        onToggleFocusMode={vi.fn()}
+        onRegisterPositionCapture={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector(".focus-exit")).not.toHaveClass("focus-exit--hidden");
+    expect(container.querySelector(".playback-bar")).not.toHaveClass("playback-bar--hidden");
+    expect(container.querySelector(".speed-rail")).not.toHaveClass("speed-rail--hidden");
   });
 });

@@ -72,7 +72,7 @@ export function Teleprompter({
   const lastAnchorCaptureRef = useRef(0);
   const [viewportSize, setViewportSize] = useState<ViewportSize>({ width: 0, height: 0 });
   const viewportSizeRef = useRef(viewportSize);
-  const [focusControlsVisible, setFocusControlsVisible] = useState(true);
+  const [focusControlsVisible, setFocusControlsVisible] = useState(false);
   const [sectionMarkers, setSectionMarkers] = useState<SectionMarker[]>([]);
   const appearance = useSettingsStore((state) => state.settings.appearance);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
@@ -88,6 +88,7 @@ export function Teleprompter({
     baseFontSize,
     autoFit,
   );
+  const focusControlsHidden = focusMode && !focusControlsVisible;
   const capturePendingPosition = useCallback(() => {
     const scrollViewport = viewportRef.current;
     const content = contentRef.current;
@@ -314,8 +315,8 @@ export function Teleprompter({
   return (
     <div
       className={focusMode ? "teleprompter teleprompter--focus" : "teleprompter"}
-      onPointerEnter={() => focusMode && setFocusControlsVisible(true)}
-      onPointerLeave={() => focusMode && setFocusControlsVisible(false)}
+      onPointerEnter={() => setFocusControlsVisible(true)}
+      onPointerLeave={() => setFocusControlsVisible(false)}
     >
       <div className="reading-toolbar">
         <button
@@ -412,13 +413,22 @@ export function Teleprompter({
         </div>
         {showReadingGuide && (
           <div
-            className="reading-guide"
+            className={
+              focusControlsHidden
+                ? "reading-guide reading-guide--controls-hidden"
+                : "reading-guide"
+            }
             aria-hidden="true"
             style={{ "--reader-accent-color": appearance.accentColor } as CSSProperties}
           />
         )}
 
-        <aside className="speed-rail" aria-label="Playback speed controls">
+        <aside
+          className={focusControlsHidden ? "speed-rail speed-rail--hidden" : "speed-rail"}
+          aria-label="Playback speed controls"
+          aria-hidden={focusControlsHidden}
+          inert={focusControlsHidden}
+        >
           <output className="speed-value" aria-label="Current playback speed">
             {speed.toFixed(2)}x
           </output>
@@ -442,7 +452,7 @@ export function Teleprompter({
         </aside>
         {focusMode && (
           <button
-            className={`focus-exit${focusControlsVisible ? "" : "focus-exit--hidden"}`}
+            className={focusControlsVisible ? "focus-exit" : "focus-exit focus-exit--hidden"}
             type="button"
             aria-label="Exit focus mode"
             aria-hidden={!focusControlsVisible}
@@ -455,10 +465,10 @@ export function Teleprompter({
       </div>
 
       <footer
-        className={`playback-bar${focusMode && !focusControlsVisible ? "playback-bar--hidden" : ""}`}
+        className={focusControlsHidden ? "playback-bar playback-bar--hidden" : "playback-bar"}
         aria-label="Playback controls"
-        aria-hidden={focusMode && !focusControlsVisible}
-        inert={focusMode && !focusControlsVisible}
+        aria-hidden={focusControlsHidden}
+        inert={focusControlsHidden}
       >
         <div className="transport-controls">
           <button
